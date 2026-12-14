@@ -34,7 +34,7 @@ class LessonAdmin(admin.ModelAdmin):
 
 class QuestionAdmin(admin.ModelAdmin):
     inlines = [ChoiceInline]
-    list_display = ['content', 'course']
+    list_display = ['question_text']
 
 
 admin.site.register(Course, CourseAdmin)
