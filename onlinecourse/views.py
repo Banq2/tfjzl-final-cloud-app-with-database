@@ -154,47 +154,23 @@ def submit(request, course_id):
 
 
 def show_exam_result(request, course_id, submission_id):
+    context = {}
     course = get_object_or_404(Course, pk=course_id)
-    submission = get_object_or_404(
-        Submission, pk=submission_id, enrollment__course=course
-    )
-
-    questions = Question.objects.filter(course=course)
+    submission = get_object_or_404(Submission, pk=submission_id)
     selected_choices = submission.choices.all()
+    selected_ids = list(selected_choices.values_list('id', flat=True))
 
     total_score = 0
-    question_results = []
+    questions = course.question_set.all()
 
     for question in questions:
-        choices = question.choice_set.all()
-        selected_choice = selected_choices.filter(
-            question=question
-        ).first()
-
-        is_correct = (
-            selected_choice is not None
-            and selected_choice.is_correct
-        )
-
-        if is_correct:
+        if question.is_get_score(selected_ids):
             total_score += question.grade
 
-        question_results.append({
-            'question': question,
-            'choices': choices,
-            'selected_choice': selected_choice,
-            'is_correct': is_correct,
-        })
-
-    submission.total_score = total_score
-    submission.save()
-
-    context = {
-        'course': course,
-        'submission': submission,
-        'question_results': question_results,
-        'total_score': total_score,
-    }
+    context['course'] = course
+    context['grade'] = total_score
+    context['selected_ids'] = selected_ids
+    context['choices'] = selected_choices
 
     return render(
         request,
